@@ -50,34 +50,37 @@ https://YOUR-URL/balances?key=YOUR_PROXY_SECRET
 
 You should see JSON with your accounts.
 
-### Step 4 — Build the iOS app (Mac + Xcode required)
+### Step 4 — Build the iOS app (Mac + Xcode)
 
-1. In Xcode: **File → New → Project → iOS App**. Name: `Balances`,
-   interface SwiftUI, language Swift. Bundle ID e.g.
-   `com.mightymighty.balances`.
-2. **File → New → Target → Widget Extension**. Name: `BalancesWidget`.
-   Uncheck "Include Configuration App Intent". Don't activate the scheme
-   prompt if unsure — either is fine.
-3. Delete the template Swift files Xcode generated in both targets
-   (keep `Info.plist` and asset catalogs), then drag in the files from
-   `bank-widget/ios/`:
-   - `Balances/BalancesApp.swift`, `Balances/ContentView.swift` → app target
-   - `BalancesWidget/BalancesWidget.swift` → widget target
-   - `Shared/BalanceClient.swift` → **check BOTH targets** in the File
-     Inspector's Target Membership panel
-4. **App Groups** (this is how the app shares your server settings with
-   the widget): select the project → each target → Signing & Capabilities →
-   **+ Capability → App Groups** → add `group.com.mightymighty.balances`
-   to **both** targets. If you use a different group name, update
-   `AppGroup.id` in `BalanceClient.swift` to match.
-5. Set your signing team on both targets, plug in your iPhone, and Run.
-6. In the app, enter your Railway URL and `PROXY_SECRET`, tap
-   **Save & Test**. Then long-press your home screen → add the
-   "Bank Balances" widget.
+One-time Mac setup: install Xcode from the App Store, and enroll in the
+[Apple Developer Program](https://developer.apple.com/programs/enroll/)
+($99/yr — lets installed builds last a year and enables TestFlight).
 
-> Free Apple ID note: apps signed with a free personal team expire after
-> 7 days and need re-running from Xcode. A paid Apple Developer account
-> ($99/yr) extends this to a year.
+**Path A — generated project (recommended):**
+
+```bash
+brew install xcodegen
+git clone https://github.com/mighty-mighty/esv-audio-proxy
+cd esv-audio-proxy && git checkout claude/ios-widget-bank-balances-o826it
+cd bank-widget/ios && xcodegen && open Balances.xcodeproj
+```
+
+Then in Xcode: select the project → each target → Signing & Capabilities →
+choose your **Team** (both targets), plug in your iPhone, press **Run**.
+That's the whole build. (If Xcode complains the bundle ID is taken,
+change `com.mightymighty.balances` in `project.yml`, re-run `xcodegen`.)
+
+**Path B — manual project creation** (if you'd rather not install
+xcodegen): create an iOS App named `Balances` (SwiftUI) plus a Widget
+Extension target `BalancesWidget` (uncheck "Include Configuration App
+Intent"), delete the template Swift files, drag in the files from
+`bank-widget/ios/` — with `Shared/BalanceClient.swift` added to **both**
+targets — and add the App Group `group.com.mightymighty.balances` to both
+targets under Signing & Capabilities.
+
+**Then:** open the app on your phone, enter your Railway URL and
+`PROXY_SECRET`, tap **Save & Test**. Long-press the home screen → **+** →
+add the "Bank Balances" widget.
 
 ---
 
