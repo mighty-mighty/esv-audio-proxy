@@ -26,8 +26,10 @@ from datetime import datetime, timezone
 from functools import wraps
 from pathlib import Path
 
+from zoneinfo import ZoneInfo
+
 import requests
-from flask import Flask, abort, jsonify, render_template, request
+from flask import Flask, Response, abort, jsonify, render_template, request
 
 app = Flask(__name__)
 
@@ -37,6 +39,7 @@ PLAID_CLIENT_ID = os.environ.get("PLAID_CLIENT_ID", "")
 PLAID_SECRET = os.environ.get("PLAID_SECRET", "")
 PROXY_SECRET = os.environ.get("PROXY_SECRET", "")
 CACHE_TTL = int(os.environ.get("CACHE_TTL_SECONDS", str(4 * 3600)))
+LOCAL_TZ = ZoneInfo(os.environ.get("TIMEZONE", "America/Chicago"))
 
 DATA_DIR = Path(os.environ.get("DATA_DIR", Path(__file__).parent / "data"))
 TOKEN_FILE = DATA_DIR / "plaid_token.json"
@@ -162,21 +165,43 @@ def exchange():
     return {"status": "linked"}
 
 
+def as_text(data):
+    """Plain-text rendering for Apple Shortcuts / Siri."""
+    lines = []
+    for acct in data["accounts"]:
+        bal = acct.get("available")
+        if bal is None:
+            bal = acct.get("current")
+        amount = f"${bal:,.2f}" if bal is not None else "—"
+        mask = f" ••{acct['mask']}" if acct.get("mask") else ""
+        lines.append(f"{acct['name']}{mask}: {amount}")
+    fetched = datetime.fromtimestamp(data["fetched_at_epoch"], LOCAL_TZ)
+    lines.append(f"Updated {fetched.strftime('%-I:%M %p, %b %-d')}")
+    return "\n".join(lines) + "\n"
+
+
 @app.route("/balances")
 @require_secret
 def balances():
+    wants_text = request.args.get("format") == "text"
     access_token = load_access_token()
     if not access_token:
+        if wants_text:
+            return Response("Not linked yet - visit /link on the server\n",
+                            status=409, content_type="text/plain; charset=utf-8")
         return jsonify({"error": "not_linked", "message": "Visit /link?key=... to connect your bank"}), 409
 
     force_fresh = request.args.get("fresh") == "1"
     cache = load_cache()
     if cache and not force_fresh and time.time() - cache.get("fetched_at_epoch", 0) < CACHE_TTL:
-        return jsonify({**cache, "cached": True})
+        data, cached = cache, True
+    else:
+        data, cached = fetch_balances_from_plaid(access_token), False
+        save_cache(data)
 
-    data = fetch_balances_from_plaid(access_token)
-    save_cache(data)
-    return jsonify({**data, "cached": False})
+    if wants_text:
+        return Response(as_text(data), content_type="text/plain; charset=utf-8")
+    return jsonify({**data, "cached": cached})
 
 
 @app.errorhandler(401)

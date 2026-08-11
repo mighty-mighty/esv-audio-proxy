@@ -50,7 +50,46 @@ https://YOUR-URL/balances?key=YOUR_PROXY_SECRET
 
 You should see JSON with your accounts.
 
-### Step 4 — Build the iOS app (Mac + Xcode)
+### Step 4 — Create the iPhone Shortcut (no Mac, no code)
+
+On your iPhone, open the **Shortcuts** app:
+
+1. Tap **+** to create a new shortcut.
+2. Add the action **Get Contents of URL** and set the URL to:
+   ```
+   https://YOUR-URL/balances?key=YOUR_PROXY_SECRET&format=text&fresh=1
+   ```
+   (Leave Method as GET. Drop `&fresh=1` if you'd rather get an instant
+   cached answer than a ~5-second live fetch from the bank.)
+3. Add the action **Show Result** and set its input to the
+   **Contents of URL** variable from the previous step.
+4. Rename the shortcut to **Balances** (tap the title at the top).
+
+Ways to trigger it:
+- Say **"Hey Siri, Balances"** — Siri reads the balances aloud.
+- Shortcut icon on the home screen (share sheet → **Add to Home Screen**).
+- **Back Tap**: Settings → Accessibility → Touch → Back Tap → assign the
+  shortcut to double-tap.
+- It also runs from an Apple Watch (enable "Show on Apple Watch" in the
+  shortcut's settings).
+
+Sample output:
+
+```
+Checking ••1234: $2,415.62
+Savings ••5678: $10,250.00
+Updated 5:40 PM, Aug 11
+```
+
+Times are Central Time by default; set the `TIMEZONE` env var (IANA name,
+e.g. `America/New_York`) to change.
+
+---
+
+### Optional — the native home-screen widget app (Mac + Xcode)
+
+The Shortcut above needs a tap; a true widget shows balances passively on
+the home screen. If you want that too, it uses the same server:
 
 One-time Mac setup: install Xcode from the App Store, and enroll in the
 [Apple Developer Program](https://developer.apple.com/programs/enroll/)
@@ -92,6 +131,7 @@ add the "Bank Balances" widget.
 | `GET /link?key=…` | secret | one-time Plaid Link page |
 | `GET /balances?key=…` | secret | cached balances JSON |
 | `GET /balances?key=…&fresh=1` | secret | force live fetch from the bank |
+| `GET /balances?key=…&format=text` | secret | plain text (for Shortcuts/Siri) |
 
 Config knobs (env vars): `CACHE_TTL_SECONDS` (default 14400 = 4h),
 `PLAID_ENV` (`production` or `sandbox`), `PLAID_ACCESS_TOKEN` (optional —
